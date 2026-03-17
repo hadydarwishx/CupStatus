@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CupStatus</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:     #0c0c0c;
+      --card:   #141414;
+      --border: #222222;
+      --dim:    #444444;
+      --mid:    #777777;
+      --cream:  #ede6d6;
+      --gold:   #c9a84c;
+      --green:  #3cb371;
+      --red:    #e05252;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      min-height: 100vh;
+    }
+
+    .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.03em; }
+    .mono    { font-family: 'DM Mono', monospace; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .hero-city {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(4.5rem, 13vw, 9rem);
+      line-height: 0.9;
+      color: var(--cream);
+    }
+    .hero-price {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      color: var(--gold);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+    .pill-green { background: rgba(60,179,113,0.12); border: 1px solid rgba(60,179,113,0.3); color: #5dda8e; }
+    .pill-gold  { background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.3); color: var(--gold); }
+    .pill-gray  { background: rgba(100,100,100,0.12);border: 1px solid rgba(100,100,100,0.3);color: var(--mid); }
+
+    .price-input {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      padding: 14px 18px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .price-input::placeholder { color: var(--dim); font-weight: 400; }
+    .price-input:focus { border-color: var(--gold); }
+
+    .cta-btn {
+      background: var(--gold);
+      color: #111;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 14px 28px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .cta-btn:hover { opacity: 0.85; }
+
+    .result-box {
+      border-radius: 8px;
+      padding: 18px 22px;
+      display: none;
+      animation: pop 0.3s ease;
+    }
+    .result-cheap  { background: rgba(60,179,113,0.08);  border: 1px solid rgba(60,179,113,0.25); }
+    .result-pricey { background: rgba(201,168,76,0.08);  border: 1px solid rgba(201,168,76,0.25); }
+    .result-equal  { background: rgba(100,100,100,0.08); border: 1px solid var(--border); }
+
+    .bar-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .city-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+    .city-row:last-child { border-bottom: none; }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+    .live-dot { width:7px; height:7px; background:var(--green); border-radius:50%; animation: blink 2s infinite; display:inline-block; }
+
+    @keyframes pop { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+    .a1{animation:fadeUp .5s ease both}
+    .a2{animation:fadeUp .5s .08s ease both}
+    .a3{animation:fadeUp .5s .16s ease both}
+    .a4{animation:fadeUp .5s .24s ease both}
+    .a5{animation:fadeUp .5s .32s ease both}
+
+    ::-webkit-scrollbar{width:4px}
+    ::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px}
+
+    @media(max-width:640px){
+      .hero-city{font-size:clamp(3.5rem,18vw,6rem)}
+      .hero-price{font-size:clamp(2rem,12vw,3.5rem)}
+    }
+  </style>
+</head>
+<body>
+
+<div class="max-w-4xl mx-auto px-5 py-10">
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between mb-8 a1" style="flex-wrap:wrap; gap:8px;">
+    <div class="flex items-center gap-2">
+      <span class="live-dot"></span>
+      <span class="mono text-xs" style="color:var(--mid);">Updated daily</span>
+    </div>
+    <h1 class="display text-2xl tracking-widest" style="color:var(--cream);">CUPSTATUS</h1>
+    <span class="mono text-xs" style="color:var(--mid);" id="today-date"></span>
+  </header>
+
+  <!-- EXPLAINER BANNER -->
+  <div class="card p-5 mb-6 a1" style="border-color:rgba(201,168,76,0.2); background:rgba(201,168,76,0.04);">
+    <p style="font-size:0.92rem; color:var(--mid); line-height:1.65;">
+      ☕ <strong style="color:var(--cream);">CupStatus</strong> tracks what a standard latte costs around the world.
+      A new city is featured every day. Enter your own latte price below to see how your city compares.
+    </p>
+  </div>
+
+  <!-- TODAY'S CITY -->
+  <section class="card p-8 mb-6 a2" style="position:relative; overflow:hidden;">
+    <div style="position:absolute;top:-40px;right:-40px;width:220px;height:220px;
+                background:radial-gradient(circle,rgba(201,168,76,0.07),transparent 70%);pointer-events:none;"></div>
+
+    <p class="mono text-xs mb-3" style="color:var(--mid); letter-spacing:0.15em; text-transform:uppercase;">
+      ☕ Today's Featured City
+    </p>
+
+    <div id="hero-city" class="hero-city mb-3">—</div>
+
+    <div class="flex flex-wrap items-end gap-6 mb-6">
+      <div>
+        <p class="text-sm mb-1" style="color:var(--mid);">A latte costs</p>
+        <div id="hero-price" class="hero-price">—</div>
+      </div>
+      <div class="pb-2">
+        <span id="hero-vs-avg-pill" class="pill pill-gray">Loading…</span>
+      </div>
+    </div>
+
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));">
+      <div class="card px-4 py-3">
+        <p class="text-xs mb-1" style="color:var(--mid);">Region</p>
+        <p id="hero-region" class="font-semibold text-sm">—</p>
+      </div>
+      <div class="card px-4 py-3">
+        <p class="text-xs mb-1" style="color:var(--mid);">Local currency</p>
+        <p id="hero-currency" class="font-semibold text-sm">—</p>
+      </div>
+      <div class="card px-4 py-3">
+        <p class="text-xs mb-1" style="color:var(--mid);">Price tier</p>
+        <p id="hero-tier" class="font-semibold text-sm">—</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE YOUR CITY -->
+  <section class="card p-8 mb-6 a3">
+    <p class="mono text-xs mb-1" style="color:var(--mid); letter-spacing:0.15em; text-transform:uppercase;">
+      🗺 How does your city compare?
+    </p>
+    <p class="text-sm mb-5" style="color:var(--mid);">
+      Type what you pay for a latte (in USD or equivalent) and we'll tell you where you stand.
+    </p>
+
+    <div class="flex gap-3 mb-4" style="flex-wrap:wrap;">
+      <div style="flex:1; min-width:180px; position:relative;">
+        <span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);
+                     font-size:1.3rem;font-weight:600;color:var(--mid);">$</span>
+        <input id="user-price-input" type="number" step="0.01" min="0" max="50"
+               class="price-input" style="padding-left:34px;" placeholder="e.g. 4.50" />
+      </div>
+      <button id="dump-btn" class="cta-btn">Compare →</button>
+    </div>
+
+    <div id="status-result" class="result-box">
+      <div class="flex items-start gap-3">
+        <span id="status-emoji" style="font-size:1.5rem;line-height:1.2;">💰</span>
+        <div>
+          <p id="status-headline" class="font-semibold text-base mb-1">—</p>
+          <p id="status-detail" class="text-sm" style="color:var(--mid);line-height:1.6;">—</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GLOBAL SNAPSHOT -->
+  <section class="card p-8 mb-6 a4">
+    <p class="mono text-xs mb-6" style="color:var(--mid); letter-spacing:0.15em; text-transform:uppercase;">
+      🌍 Global Snapshot
+    </p>
+
+    <div class="grid gap-4 mb-7" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));">
+      <div class="card p-4 text-center">
+        <p class="text-xs mb-2" style="color:var(--mid);">Global average</p>
+        <p id="stat-avg" class="display text-3xl" style="color:var(--cream);">—</p>
+      </div>
+      <div class="card p-4 text-center" style="border-color:rgba(60,179,113,0.2);">
+        <p class="text-xs mb-1" style="color:var(--mid);">Cheapest city</p>
+        <p id="stat-cheapest-city" class="font-semibold text-sm mb-1" style="color:#5dda8e;">—</p>
+        <p id="stat-cheapest-price" class="display text-2xl" style="color:#5dda8e;">—</p>
+      </div>
+      <div class="card p-4 text-center" style="border-color:rgba(201,168,76,0.2);">
+        <p class="text-xs mb-1" style="color:var(--mid);">Most expensive</p>
+        <p id="stat-priciest-city" class="font-semibold text-sm mb-1" style="color:var(--gold);">—</p>
+        <p id="stat-priciest-price" class="display text-2xl" style="color:var(--gold);">—</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="flex justify-between text-xs mb-2" style="color:var(--mid);">
+        <span>Global average latte price</span>
+        <span id="avg-bar-label">—</span>
+      </div>
+      <div class="bar-track">
+        <div id="bar-avg" class="bar-fill" style="width:0%;background:linear-gradient(90deg,var(--gold),#f5a623);"></div>
+      </div>
+      <div class="flex justify-between text-xs mt-1" style="color:var(--dim);">
+        <span>$0 (free!)</span><span>$10 (ouch)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECENT + FULL LIST -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 a5">
+
+    <section class="card p-6">
+      <p class="mono text-xs mb-5" style="color:var(--mid); letter-spacing:0.15em; text-transform:uppercase;">
+        🕐 Previously Featured
+      </p>
+      <div id="recent-list"></div>
+    </section>
+
+    <section class="card p-6" style="max-height:380px; overflow-y:auto;">
+      <p class="mono text-xs mb-5" style="color:var(--mid); letter-spacing:0.15em; text-transform:uppercase;">
+        📋 All 30 Cities — Cheapest to Priciest
+      </p>
+      <div id="full-index-list"></div>
+    </section>
+
+  </div>
+
+  <p class="text-center text-xs mt-10" style="color:var(--dim);">
+    CupStatus · Prices in USD equivalent · Data updated daily
+  </p>
+
+</div>
+
+<script>
+const CITIES = [
+  { city:"Tokyo",        country:"Japan",        price:5.80, currency:"JPY", region:"East Asia" },
+  { city:"New York",     country:"USA",           price:6.75, currency:"USD", region:"North America" },
+  { city:"London",       country:"UK",            price:6.20, currency:"GBP", region:"Europe" },
+  { city:"Paris",        country:"France",        price:5.40, currency:"EUR", region:"Europe" },
+  { city:"Sydney",       country:"Australia",     price:5.10, currency:"AUD", region:"Oceania" },
+  { city:"Dubai",        country:"UAE",           price:5.90, currency:"AED", region:"Middle East" },
+  { city:"Singapore",    country:"Singapore",     price:5.50, currency:"SGD", region:"Southeast Asia" },
+  { city:"Berlin",       country:"Germany",       price:4.30, currency:"EUR", region:"Europe" },
+  { city:"Zurich",       country:"Switzerland",   price:8.90, currency:"CHF", region:"Europe" },
+  { city:"São Paulo",    country:"Brazil",        price:2.80, currency:"BRL", region:"South America" },
+  { city:"Cairo",        country:"Egypt",         price:1.20, currency:"EGP", region:"Africa" },
+  { city:"Mumbai",       country:"India",         price:1.90, currency:"INR", region:"South Asia" },
+  { city:"Seoul",        country:"South Korea",   price:4.60, currency:"KRW", region:"East Asia" },
+  { city:"Amsterdam",    country:"Netherlands",   price:4.80, currency:"EUR", region:"Europe" },
+  { city:"Toronto",      country:"Canada",        price:5.20, currency:"CAD", region:"North America" },
+  { city:"Mexico City",  country:"Mexico",        price:2.60, currency:"MXN", region:"Latin America" },
+  { city:"Stockholm",    country:"Sweden",        price:6.40, currency:"SEK", region:"Europe" },
+  { city:"Bangkok",      country:"Thailand",      price:2.10, currency:"THB", region:"Southeast Asia" },
+  { city:"Nairobi",      country:"Kenya",         price:1.60, currency:"KES", region:"Africa" },
+  { city:"Buenos Aires", country:"Argentina",     price:1.80, currency:"ARS", region:"South America" },
+  { city:"Lisbon",       country:"Portugal",      price:1.50, currency:"EUR", region:"Europe" },
+  { city:"Oslo",         country:"Norway",        price:7.80, currency:"NOK", region:"Europe" },
+  { city:"Istanbul",     country:"Turkey",        price:2.30, currency:"TRY", region:"Middle East" },
+  { city:"Cape Town",    country:"South Africa",  price:2.50, currency:"ZAR", region:"Africa" },
+  { city:"Shanghai",     country:"China",         price:4.20, currency:"CNY", region:"East Asia" },
+  { city:"Jakarta",      country:"Indonesia",     price:1.70, currency:"IDR", region:"Southeast Asia" },
+  { city:"Milan",        country:"Italy",         price:2.00, currency:"EUR", region:"Europe" },
+  { city:"Chicago",      country:"USA",           price:6.30, currency:"USD", region:"North America" },
+  { city:"Vancouver",    country:"Canada",        price:5.60, currency:"CAD", region:"North America" },
+  { city:"Vienna",       country:"Austria",       price:4.90, currency:"EUR", region:"Europe" },
+];
+
+const fmt       = n => "$" + n.toFixed(2);
+const todayCity = () => CITIES[(new Date().getDate()-1) % CITIES.length];
+const globalAvg = () => +(CITIES.reduce((a,c)=>a+c.price,0)/CITIES.length).toFixed(2);
+const cheapest  = () => CITIES.reduce((a,b)=>a.price<b.price?a:b);
+const priciest  = () => CITIES.reduce((a,b)=>a.price>b.price?a:b);
+
+function tier(price) {
+  if (price < 3.00) return { label:"Budget",    color:"#5dda8e" };
+  if (price < 5.50) return { label:"Standard",  color:"var(--gold)" };
+  if (price < 7.00) return { label:"Premium",   color:"#f5a623" };
+  return                    { label:"Very high", color:"#f07070" };
+}
+
+function render() {
+  const today = todayCity();
+  const avg   = globalAvg();
+  const cheap = cheapest();
+  const pricy = priciest();
+  const t     = tier(today.price);
+  const dayIdx = (new Date().getDate()-1) % CITIES.length;
+
+  document.getElementById("today-date").textContent =
+    new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+  document.getElementById("hero-city").textContent     = today.city.toUpperCase();
+  document.getElementById("hero-price").textContent    = fmt(today.price);
+  document.getElementById("hero-region").textContent   = today.region;
+  document.getElementById("hero-currency").textContent = today.currency;
+  document.getElementById("hero-tier").textContent     = t.label;
+  document.getElementById("hero-tier").style.color     = t.color;
+
+  const diff = today.price - avg;
+  const pill = document.getElementById("hero-vs-avg-pill");
+  if (Math.abs(diff) < 0.05) {
+    pill.textContent = "Right on the global average";
+    pill.className = "pill pill-gray";
+  } else if (diff > 0) {
+    pill.textContent = fmt(diff) + " above global average";
+    pill.className = "pill pill-gold";
+  } else {
+    pill.textContent = fmt(Math.abs(diff)) + " below global average";
+    pill.className = "pill pill-green";
+  }
+
+  document.getElementById("stat-avg").textContent           = fmt(avg);
+  document.getElementById("stat-cheapest-city").textContent  = cheap.city;
+  document.getElementById("stat-cheapest-price").textContent = fmt(cheap.price);
+  document.getElementById("stat-priciest-city").textContent  = pricy.city;
+  document.getElementById("stat-priciest-price").textContent = fmt(pricy.price);
+  document.getElementById("avg-bar-label").textContent       = fmt(avg);
+  setTimeout(()=>{ document.getElementById("bar-avg").style.width = ((avg/10)*100)+"%"; }, 200);
+
+  // Recent 5
+  const recentEl = document.getElementById("recent-list");
+  recentEl.innerHTML = "";
+  for (let i=1; i<=5; i++) {
+    const c  = CITIES[((dayIdx-i)+CITIES.length) % CITIES.length];
+    const tl = tier(c.price);
+    recentEl.innerHTML += `
+      <div class="city-row">
+        <div>
+          <span class="font-semibold text-sm">${c.city}</span>
+          <span class="text-xs ml-2" style="color:var(--mid);">${c.country}</span>
+        </div>
+        <span class="mono text-sm font-semibold" style="color:${tl.color};">${fmt(c.price)}</span>
+      </div>`;
+  }
+
+  // Full index
+  const fullEl = document.getElementById("full-index-list");
+  fullEl.innerHTML = "";
+  [...CITIES].sort((a,b)=>a.price-b.price).forEach((c,i) => {
+    const tl = tier(c.price);
+    const isToday = c.city === today.city;
+    fullEl.innerHTML += `
+      <div class="city-row" style="${isToday?"background:rgba(201,168,76,0.06);margin:0 -8px;padding:10px 8px;border-radius:4px;":""}">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="mono text-xs" style="color:var(--dim);width:18px;">${i+1}</span>
+          <span style="font-size:.875rem;color:${isToday?"var(--cream)":"var(--mid)"};font-weight:${isToday?600:400};">${c.city}</span>
+          ${isToday?'<span class="pill pill-gold" style="font-size:.6rem;padding:2px 7px;">TODAY</span>':""}
+        </div>
+        <span class="mono text-sm" style="color:${tl.color};">${fmt(c.price)}</span>
+      </div>`;
+  });
+}
+
+function handleCompare() {
+  const val    = parseFloat(document.getElementById("user-price-input").value);
+  const today  = todayCity();
+  const avg    = globalAvg();
+  const box    = document.getElementById("status-result");
+  const head   = document.getElementById("status-headline");
+  const detail = document.getElementById("status-detail");
+  const emoji  = document.getElementById("status-emoji");
+
+  if (isNaN(val) || val <= 0) { box.style.display="none"; return; }
+
+  box.style.display = "block";
+  box.className = "result-box";
+
+  const avgDiff = val - avg;
+  const avgNote = Math.abs(avgDiff) < 0.05
+    ? "right on the global average"
+    : avgDiff > 0
+    ? fmt(avgDiff) + " above the " + fmt(avg) + " global average"
+    : fmt(Math.abs(avgDiff)) + " below the " + fmt(avg) + " global average";
+
+  if (val < today.price) {
+    box.classList.add("result-cheap");
+    emoji.textContent = "🟢";
+    head.textContent = "You're living in a Budget Gem.";
+    head.style.color = "#5dda8e";
+    detail.textContent = `Your latte (${fmt(val)}) is ${fmt(today.price-val)} cheaper than ${today.city} — and ${avgNote}.`;
+  } else if (val > today.price) {
+    box.classList.add("result-pricey");
+    emoji.textContent = "🟡";
+    head.textContent = "You're in a High-Status Zone.";
+    head.style.color = "var(--gold)";
+    detail.textContent = `Your latte (${fmt(val)}) costs ${fmt(val-today.price)} more than ${today.city} — and ${avgNote}.`;
+  } else {
+    box.classList.add("result-equal");
+    emoji.textContent = "⚪";
+    head.textContent = "Perfectly aligned with today's city.";
+    head.style.color = "var(--cream)";
+    detail.textContent = `Your latte price matches ${today.city} exactly. You're ${avgNote}.`;
+  }
+}
+
+document.getElementById("dump-btn").addEventListener("click", handleCompare);
+document.getElementById("user-price-input").addEventListener("keydown", e => {
+  if (e.key==="Enter") handleCompare();
+});
+
+render();
+lucide.createIcons();
+</script>
+</body>
+</html>
